@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rhythm — Semua Akun</title>
+  <link rel="icon" type="image/png" href="icons/new-logo2.png">
+  <style>
+    :root {
+      --bg: #10161a;
+      --card: #182026;
+      --line: #253038;
+      --text: #e6edf1;
+      --muted: #8fa1ac;
+      --teal: #4eb69e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line);
+      background: var(--card);
+    }
+    header img { width: 28px; height: 28px; }
+    header h1 { font-size: 15px; margin: 0; font-weight: 600; }
+    header a { margin-left: auto; color: var(--teal); text-decoration: none; font-size: 13px; }
+    .wrap { padding: 18px 20px 40px; }
+    .note { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+    td.num { font-variant-numeric: tabular-nums; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+    .ok { background: rgba(78,182,158,.15); color: var(--teal); }
+    .off { background: rgba(143,161,172,.15); color: var(--muted); }
+    .warn { background: rgba(245,158,11,.15); color: var(--warn); }
+    .bad { background: rgba(239,68,68,.15); color: var(--bad); }
+    .err { color: var(--bad); font-size: 12px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+    tr.restricted td { background: rgba(239,68,68,.06); }
+    .empty { color: var(--muted); padding: 24px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="icons/new-logo2.png" alt="Rhythm">
+    <h1>Semua akun</h1>
+    <a href="/">Dashboard satu akun</a>
+  </header>
+
+  <div class="wrap">
+    <p class="note" id="note">Memuat data akun…</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Akun</th>
+          <th>Status</th>
+          <th>Fase</th>
+          <th>Task sesi</th>
+          <th>Kuota jam</th>
+          <th>Kuota hari</th>
+          <th>Saldo</th>
+          <th>Hari ini</th>
+          <th>On review</th>
+          <th>Dibayar</th>
+          <th>Error</th>
+          <th>Update</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const rupiah = (v) => (typeof v === 'number' ? '$' + v.toFixed(4) : '–');
+    const angka = (v) => (typeof v === 'number' ? String(v) : '–');
+
+    function statusPill(st) {
+      if (!st) return '<span class="pill off">belum ada data</span>';
+      if (st.restricted) return '<span class="pill bad">dibatasi</span>';
+      if (st.running) return '<span class="pill ok">jalan</span>';
+      if (st.phase === 'paused') return '<span class="pill warn">jeda</span>';
+      return '<span class="pill off">berhenti</span>';
+    }
+
+    function waktu(iso) {
+      if (!iso) return '–';
+      const d = new Date(iso);
+      const menit = Math.floor((Date.now() - d.getTime()) / 60000);
+      if (menit < 1) return 'baru saja';
+      if (menit < 60) return menit + ' menit lalu';
+      if (menit < 1440) return Math.floor(menit / 60) + ' jam lalu';
+      return Math.floor(menit / 1440) + ' hari lalu';
+    }
+
+    async function muat() {
+      try {
+        const res = await fetch('/api/accounts', { cache: 'no-store' });
+        const data = await res.json();
+        const list = data.accounts || [];
+        const tbody = document.getElementById('rows');
+
+        if (list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="12" class="empty">Tidak ada akun di vps/accounts.json.</td></tr>';
+          document.getElementById('note').textContent = 'Tambahkan akun dulu di vps/accounts.json.';
+          return;
+        }
+
+        document.getElementById('note').textContent =
+          list.length + ' akun · config ' + (data.configFile || '-') + ' · diperbarui ' + new Date().toLocaleTimeString();
+
+        tbody.innerHTML = list.map(a => {
+          const st = a.status || null;
+          return '<tr class="' + (st && st.restricted ? 'restricted' : '') + '">' +
+            '<td>' + a.name + '</td>' +
+            '<td>' + statusPill(st) + '</td>' +
+            '<td>' + (st ? (st.phase || '–') : '–') + '</td>' +
+            '<td class="num">' + (st ? angka(st.taskCount) : '–') + '</td>' +
+            '<td class="num">' + (st ? st.followsThisHour + '/' + st.maxPerHour : '–') + '</td>' +
+            '<td class="num">' + (st ? st.followsToday + '/' + st.maxPerDay : '–') + '</td>' +
+            '<td class="num">' + (st ? rupiah(st.balanceUsd) : '–') + '</td>' +
+            '<td class="num">' + (st ? rupiah(st.todayUsd) + ' · ' + angka(st.todayTasks) + ' task' : '–') + '</td>' +
+            '<td class="num">' + (st ? rupiah(st.onReviewUsd) + ' · ' + angka(st.onReviewTasks) + ' task' : '–') + '</td>' +
+            '<td class="num">' + (st ? rupiah(st.paidUsd) + ' · ' + angka(st.paidCount) + ' payout' : '–') + '</td>' +
+            '<td class="err" title="' + (st && st.lastError ? st.lastError.replace(/"/g, '&quot;') : '') + '">' +
+              (st && st.lastError ? st.lastError : '–') + '</td>' +
+            '<td>' + (st ? waktu(st.at) : '–') + '</td>' +
+          '</tr>';
+        }).join('');
+      } catch (e) {
+        document.getElementById('note').textContent = 'Server tidak terjangkau: ' + e.message;
+      }
+    }
+
+    muat();
+    setInterval(muat, 5000);
+  </script>
+</body>
+</html>

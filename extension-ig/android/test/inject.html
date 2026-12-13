@@ -1,0 +1,78 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>uji suntikan mesin</title>
+</head>
+<body>
+<pre id="out">belum jalan</pre>
+<script>
+// Tiruan jembatan native yang dipakai app-shim.js.
+window.AppBridge = {
+  log: function () {},
+  toast: function () {},
+  setStatus: function () {},
+  igLoad: function () {},
+  igEval: function () {},
+  igShot: function () { return null; },
+  showTab: function () {},
+  httpGet: function () { return null; }
+};
+</script>
+<script>
+// Uji bentuk suntikan yang dipakai MainActivity.injectEngine(): shim dan mesin
+// dikirim terpisah, masing-masing dibungkus try/catch.
+(function () {
+  var lines = [];
+  function check(name, ok, extra) {
+    lines.push((ok ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : ''));
+  }
+
+  function evalWrapped(code, tail) {
+    var slot = '__RES_' + Math.random().toString(36).slice(2);
+    var s = document.createElement('script');
+    s.textContent = 'window.' + slot + "=(function(){try{\n" + code + '\n' + tail
+      + "}catch(e){return 'ERR:'+(e&&e.message||e);}})();";
+    document.head.appendChild(s);
+    var v = window[slot];
+    try { delete window[slot]; } catch (e) {}
+    return v;
+  }
+
+  Promise.all([
+    fetch('/app/src/main/assets/app-shim.js', { cache: 'no-store' }).then(function (r) { return r.text(); }),
+    fetch('/app/src/main/assets/engine.js', { cache: 'no-store' }).then(function (r) { return r.text(); })
+  ]).then(function (files) {
+    var shimRes = evalWrapped(files[0], ";return 'OK';");
+    check('shim terpasang', shimRes === 'OK', String(shimRes));
+    check('window.__prbotCmd ada', typeof window.__prbotCmd === 'function',
+      typeof window.__prbotCmd);
+    check('window.chrome.__shim', !!(window.chrome && window.chrome.__shim));
+
+    var engineRes = evalWrapped(files[1], ';window.__PRBOT_ENGINE__=1;return \'OK\';');
+    check('mesin terpasang', engineRes === 'OK', String(engineRes));
+    check('window.__PRBOT_ENGINE__', window.__PRBOT_ENGINE__ === 1,
+      String(window.__PRBOT_ENGINE__));
+
+    if (typeof window.__prbotBoot === 'function') window.__prbotBoot();
+    check('panel kontrol tampil', !!document.getElementById('prbot-panel-host'));
+
+    var before = localStorage.getItem('prbot.autostart');
+    if (typeof window.__prbotCmd === 'function') window.__prbotCmd('stop');
+    check('__prbotCmd menjalankan perintah',
+      localStorage.getItem('prbot.autostart') === '0',
+      'sebelum=' + before + ' sesudah=' + localStorage.getItem('prbot.autostart'));
+
+    // Pemeriksa yang sama dengan MainActivity.verifyEngine().
+    var flags = [typeof window.__prbotCmd === 'function', !!window.__PRBOT_ENGINE__,
+      !!window.__PRBOT_SHIM__].join('|');
+    check('pemeriksa hasil suntikan', flags === 'true|true|true', flags);
+
+    document.getElementById('out').textContent = lines.join('\n') + '\nEND';
+  }).catch(function (e) {
+    document.getElementById('out').textContent = 'FAIL uji suntikan: ' + e.message + '\nEND';
+  });
+})();
+</script>
+</body>
+</html>

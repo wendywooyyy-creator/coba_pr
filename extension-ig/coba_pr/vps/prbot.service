@@ -1,0 +1,20 @@
+[Unit]
+Description=PR Bot (Chrome + ekstensi PR.Social IG Bot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=prbot
+WorkingDirectory=/opt/prbot/vps
+Environment=TZ=Asia/Jakarta
+Environment=HEARTBEAT_SEC=60
+Environment=PROFILE_DIR=/opt/prbot/vps/profile
+ExecStart=/usr/bin/xvfb-run -a --server-args="-screen 0 1280x900x24" /usr/bin/node /opt/prbot/vps/run.mjs
+Restart=always
+RestartSec=15
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

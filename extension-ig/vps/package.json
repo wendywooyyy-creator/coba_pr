@@ -1,0 +1,15 @@
+{
+  "name": "prbot-vps",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Jalankan ekstensi PR.Social IG Bot di VPS memakai Chrome + Playwright",
+  "scripts": {
+    "login": "node login.mjs",
+    "start": "node run.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.66.0",
+    "playwright-core": "^1.48.0"
+  }
+}

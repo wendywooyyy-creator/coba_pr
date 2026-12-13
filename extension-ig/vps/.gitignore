@@ -1,0 +1,7 @@
+node_modules/
+profile/
+storageState.json
+storageState.*.json
+status.json
+status.*.json
+*.log

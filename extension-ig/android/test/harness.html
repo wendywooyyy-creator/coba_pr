@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>PR Bot shim harness</title>
+</head>
+<body>
+<h1>harness</h1>
+<pre id="out">menjalankan...</pre>
+
+<script>
+// ─── Persiapan: data lama, stub jaringan, stub jembatan native ────────────
+// Blob lama disemai tiap muat supaya migrasi storage selalu diuji.
+try {
+  localStorage.setItem('prbot.kv', JSON.stringify({ legacyProbe: 'yes', legacyBig: 'x' }));
+} catch (e) {}
+
+// fetch selalu gagal di harness (seperti ditolak CORS). Shim harus jatuh ke
+// AppBridge.httpGet untuk host rilis.
+window.__httpGetCalls = [];
+window.fetch = function () { return Promise.reject(new TypeError('Failed to fetch')); };
+
+window.__nativeCalls = [];
+window.__igMode = 'ok';
+window.AppBridge = {
+  igLoad: function (url) {
+    window.__nativeCalls.push('igLoad:' + url);
+    setTimeout(function () { window.__onIgNavigated && window.__onIgNavigated(url); }, 0);
+    setTimeout(function () { window.__onIgLoaded && window.__onIgLoaded(url); }, 30);
+  },
+  igEval: function (code, id) {
+    window.__nativeCalls.push('igEval');
+    window.__lastIgCode = code;
+    if (window.__igMode === 'never') return; // tidak dijawab (halaman pindah)
+    setTimeout(function () {
+      window.AppBridge.igResult(id, JSON.stringify({ ok: true, v: 'IG_OK' }));
+    }, 20);
+  },
+  igResult: function (id, json) { window.__onNativeResult(id, json); },
+  igShot: function () { return 'data:image/jpeg;base64,AAAA'; },
+  igUrl: function () { return 'https://www.instagram.com/'; },
+  igNet: function () {},
+  httpGet: function (url) {
+    window.__httpGetCalls.push(url);
+    return '{"version":"1.1.0","ready":true}';
+  },
+  showTab: function (n) { window.__nativeCalls.push('showTab:' + n); },
+  setStatus: function (s) { window.__status = s; },
+  toast: function (s) { window.__toast = s; },
+  log: function (s) { (window.__bridgeLogs = window.__bridgeLogs || []).push(s); }
+};
+</script>
+
+<script src="../app/src/main/assets/app-shim.js"></script>
+<script src="../app/src/main/assets/engine.js"></script>
+<script>
+const lines = [];
+function ok(name, cond, extra) { lines.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : '')); }
+
+// Salinan waitForTabLoad milik mesin (engine.js) untuk menguji event tabs.
+function waitForTabLoad(tabId, timeout = 20000) {
+  return new Promise(async (resolve) => {
+    try {
+      const tab = await chrome.tabs.get(tabId);
+      if (tab && tab.status === 'complete') return resolve('complete');
+    } catch (e) {}
+    const timer = setTimeout(() => {
+      chrome.tabs.onUpdated.removeListener(listener);
+      resolve('timeout');
+    }, timeout);
+    function listener(id, info) {
+      if (id === tabId && info.status === 'complete') {
+        clearTimeout(timer);
+        chrome.tabs.onUpdated.removeListener(listener);
+        resolve('complete');
+      }
+    }
+    chrome.tabs.onUpdated.addListener(listener);
+  });
+}
+
+(async function run() {
+  try {
+    window.__prbotBoot();
+
+    // 1. panel terpasang di shadow DOM
+    const host = document.getElementById('prbot-panel-host');
+    const root = host && host.shadowRoot;
+    ok('panel shadow DOM', !!(root && root.querySelector('.go') && root.querySelector('.stop')));
+
+    // 2. storage: nilai tersimpan dan terbaca
+    await chrome.storage.local.set({ probe: 7 });
+    const got = await chrome.storage.local.get(['probe', 'missing']);
+    ok('storage set/get', got.probe === 7 && !('missing' in got), JSON.stringify(got));
+
+    // 3. storage: satu entri localStorage per kunci, bukan satu blob
+    const rawProbe = localStorage.getItem('prbot.k.probe');
+    const blobGone = localStorage.getItem('prbot.kv') === null;
+    ok('storage per kunci', rawProbe === '7' && blobGone,
+      'probe=' + rawProbe + ' blobTerhapus=' + blobGone);
+
+    // 4. migrasi blob lama
+    const legacy = await chrome.storage.local.get('legacyProbe');
+    ok('migrasi blob lama', legacy.legacyProbe === 'yes', JSON.stringify(legacy));
+
+    // 5. router pesan ke mesin
+    const st = await chrome.runtime.sendMessage({ type: 'GET_STATE' });
+    ok('GET_STATE', !!(st && st.ok && st.state && typeof st.state.maxPerHour === 'number'),
+      st && st.state ? 'running=' + st.state.running + ' maxPerHour=' + st.state.maxPerHour : 'no state');
+
+    const cfg = await chrome.runtime.sendMessage({ type: 'GET_SETTINGS' });
+    ok('GET_SETTINGS', !!(cfg && cfg.ok && cfg.settings), JSON.stringify(cfg && cfg.settings));
+
+    const saved = await chrome.runtime.sendMessage({ type: 'SET_SETTINGS', settings: { maxPerHour: 8, maxPerDay: 60 } });
+    ok('SET_SETTINGS', !!(saved && saved.ok && saved.settings.maxPerHour === 8),
+      JSON.stringify(saved && saved.settings));
+
+    // 6. versi mesin dilaporkan konsisten (dibandingkan dengan manifest.json di runner)
+    ok('getManifest ada versi', /^\d+\.\d+\.\d+$/.test(chrome.runtime.getManifest().version),
+      chrome.runtime.getManifest().version);
+
+    // 7. executeScript di tab PR → panggilan fungsi langsung
+    const prRes = await chrome.scripting.executeScript({
+      target: { tabId: 1 },
+      func: (a, b) => a + b,
+      args: [40, 2]
+    });
+    ok('executeScript tab PR', prRes && prRes[0] && prRes[0].result === 42,
+      JSON.stringify(prRes && prRes[0]));
+
+    // 8. executeScript di tab IG → serialisasi + jembatan
+    const igRes = await chrome.scripting.executeScript({
+      target: { tabId: 2 },
+      func: (a) => 'ig:' + a,
+      args: ['x']
+    });
+    ok('executeScript tab IG', igRes && igRes[0] && igRes[0].result === 'IG_OK',
+      JSON.stringify(igRes && igRes[0]));
+    ok('kode IG ter-serialisasi', String(window.__lastIgCode || '').indexOf('ig:') > 0,
+      String(window.__lastIgCode || '').slice(0, 90));
+
+    // 9. tabs.get PR
+    const tab1 = await chrome.tabs.get(1);
+    ok('tabs.get PR', tab1 && tab1.id === 1 && /^https?:/.test(tab1.url) && tab1.status === 'complete',
+      tab1 && tab1.url);
+
+    // 10. status tab IG jujur: loading saat dimuat, complete setelah selesai
+    const events = [];
+    chrome.tabs.onUpdated.addListener(function (id, info) { events.push(id + ':' + info.status); });
+    const upd = chrome.tabs.update(2, { url: 'https://www.instagram.com/p/TEST123/' });
+    const before = await chrome.tabs.get(2);
+    await upd;
+    const after = await chrome.tabs.get(2);
+    ok('status tab IG jujur', before.status === 'loading' && after.status === 'complete',
+      before.status + ' -> ' + after.status);
+    ok('onUpdated mengirim loading+complete',
+      events.indexOf('2:loading') >= 0 && events.indexOf('2:complete') >= 0, events.join(','));
+
+    // 11. waitForTabLoad selesai cepat lewat event (dulu menunggu timeout 20 detik)
+    const t0 = performance.now();
+    chrome.tabs.update(2, { url: 'https://www.instagram.com/p/FAST/' });
+    const loadRes = await waitForTabLoad(2, 20000);
+    const msLoad = Math.round(performance.now() - t0);
+    ok('waitForTabLoad cepat', loadRes === 'complete' && msLoad < 2000,
+      loadRes + ' dalam ' + msLoad + ' ms');
+
+    // 12. status HTTP jaringan IG diteruskan ke webRequest
+    let net = null;
+    chrome.webRequest.onCompleted.addListener(function (d) { net = d; });
+    window.__onIgNet('429', 'https://www.instagram.com/api/v1/friendships/create/1/');
+    ok('webRequest 429 diteruskan', !!net && net.statusCode === 429 && net.tabId === 2,
+      JSON.stringify(net));
+
+    // 13. eval IG yang menggantung dibatalkan saat halaman berpindah
+    window.__igMode = 'never';
+    const t1 = performance.now();
+    let rejected = null;
+    const pending = chrome.scripting.executeScript({ target: { tabId: 2 }, func: () => 'x' })
+      .catch(function (e) { rejected = e; });
+    await new Promise(r => setTimeout(r, 60));
+    window.__onIgNavigated('https://www.instagram.com/p/OTHER/');
+    await pending;
+    const msReject = Math.round(performance.now() - t1);
+    ok('eval IG batal saat navigasi', !!rejected && /berpindah/.test(rejected.message) && msReject < 800,
+      (rejected && rejected.message) + ' dalam ' + msReject + ' ms');
+    window.__igMode = 'ok';
+
+    // 14. tabs.remove IG tidak memuat about:blank (sesi login tetap hidup)
+    window.__nativeCalls = [];
+    await chrome.tabs.remove(2);
+    ok('tabs.remove tidak memuat about:blank',
+      window.__nativeCalls.indexOf('igLoad:about:blank') < 0, window.__nativeCalls.join(',') || '(kosong)');
+
+    // 15. fetch ditolak → cadangan AppBridge.httpGet
+    const fres = await fetch('https://rhythm.patihramadika.workers.dev/version.json', { cache: 'no-store' });
+    const fjson = await fres.json();
+    ok('fetch cadangan httpGet', fjson.version === '1.1.0' && window.__httpGetCalls.length > 0,
+      JSON.stringify(fjson));
+
+    let denied = false;
+    try { await fetch('https://example.com/x.json'); } catch (e) { denied = true; }
+    ok('host lain tidak pakai cadangan', denied);
+
+    // 16. alarm shim
+    let fired = false;
+    chrome.alarms.onAlarm.addListener(function (a) { if (a.name === 'probe_alarm') fired = true; });
+    chrome.alarms.create('probe_alarm', { when: Date.now() + 300 });
+    const exists = await chrome.alarms.get('probe_alarm');
+    await new Promise(r => setTimeout(r, 1200));
+    ok('alarm create/get/fire', !!exists && fired === true, 'exists=' + !!exists + ' fired=' + fired);
+
+    // 17. panel render dari state asli
+    if (root) {
+      await new Promise(r => setTimeout(r, 1200));
+      const phase = root.querySelector('.phase');
+      const hour = root.querySelector('.fHour');
+      ok('panel render', !!phase && !!hour && phase.textContent.length > 0,
+        'phase=' + (phase && phase.textContent) + ' hour=' + (hour && hour.textContent));
+    }
+  } catch (e) {
+    lines.push('FAIL exception :: ' + (e && e.message ? e.message : e));
+  } finally {
+    document.getElementById('out').textContent = lines.join('\n');
+    document.title = 'SELESAI';
+  }
+})();
+</script>
+</body>
+</html>

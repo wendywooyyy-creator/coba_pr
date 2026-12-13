@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rhythm — PR.Social IG Bot</title>
+  <link rel="icon" type="image/png" href="icons/new-logo2.png">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <img src="icons/new-logo2.png" alt="Rhythm" class="brand-logo">
+      <div class="status-pill" id="statusCard" aria-live="polite">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-label" id="statusLabel">Bot istirahat</span>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Banner update versi baru (muncul otomatis saat version.json > versi terpasang) -->
+      <section class="update-card hidden" id="updateBanner" aria-live="polite">
+        <div class="update-head">
+          <div class="update-title-wrap">
+            <span class="update-badge" id="updateBadgeText">Update tersedia</span>
+            <span class="update-cur-ver" id="updateCurrentVer"></span>
+          </div>
+          <button type="button" class="update-close" id="btnDismissUpdate" title="Tutup pengingat versi ini" aria-label="Tutup pengingat update">&times;</button>
+        </div>
+        <ul class="update-changelog hidden" id="updateChangelog"></ul>
+        <div class="update-actions">
+          <a class="update-btn-download" id="btnDownloadUpdate" href="#" target="_blank" rel="noopener noreferrer">Unduh update</a>
+          <a class="update-link-notes hidden" id="linkReleaseNotes" href="#" target="_blank" rel="noopener noreferrer">Changelog</a>
+        </div>
+        <div class="update-hint">Ekstrak timpa folder lama lalu klik Reload (↻) di ekstensi.</div>
+      </section>
+
+      <!-- Satu kartu status gabungan -->
+      <section class="status-box" id="alertBox" aria-live="polite">
+        <div class="status-warn hidden" id="cooldownBox">
+          <div class="status-warn-left">
+            <div class="status-warn-title" id="cooldownTag">Jeda 1 jam</div>
+            <div class="status-warn-sub" id="cooldownSub">Lanjut otomatis pukul --.--</div>
+          </div>
+          <div class="status-warn-timer" id="cooldownTimer">00:00:00</div>
+        </div>
+
+        <div class="status-work" id="workStatusBox">
+          <div class="status-work-title" id="workPhaseText">Bot siap dijalankan</div>
+          <div class="status-work-sub" id="workDurationText">Tekan Mulai bot untuk menjalankan otomatisasi.</div>
+        </div>
+
+        <div class="status-recheck hidden" id="recheckBox">
+          <span class="recheck-dot" id="recheckDot"></span>
+          <span class="recheck-text" id="recheckText">Memeriksa ulang...</span>
+        </div>
+      </section>
+
+      <div class="last-action-line" id="lastActionLine">Terakhir: belum ada aktivitas.</div>
+
+      <!-- Baris dua kolom: cincin kuota 128px + 3 baris statistik -->
+      <section class="quota-row">
+        <div class="gauge-col">
+          <div class="gauge-wrap" id="gaugeWrap" role="img" aria-label="0 follow sesi ini, 0 dari 12 jam ini, 0 dari 200 hari ini">
+            <svg class="gauge-svg" viewBox="0 0 200 200" aria-hidden="true">
+              <circle class="gauge-halo" cx="100" cy="100" r="58"></circle>
+              <circle class="gauge-track" cx="100" cy="100" r="90"></circle>
+              <circle class="gauge-track" cx="100" cy="100" r="72"></circle>
+              <circle class="gauge-arc gauge-arc-day" id="gaugeOuterArc" cx="100" cy="100" r="90" pathLength="100" stroke-dasharray="0 100"></circle>
+              <circle class="gauge-arc gauge-arc-hour" id="gaugeInnerArc" cx="100" cy="100" r="72" pathLength="100" stroke-dasharray="0 100"></circle>
+            </svg>
+            <div class="gauge-center">
+              <span class="gauge-value" id="statFollows">0</span>
+            </div>
+          </div>
+          <div class="gauge-caption">Task sesi ini</div>
+        </div>
+
+        <div class="stats-col">
+          <div class="stat-line" id="rowQuotaFollow">
+            <span class="stat-name"><i class="dot dot-teal"></i>Follow</span>
+            <span class="stat-val" id="statHour">jam 0/12 · hari 0/100</span>
+          </div>
+          <div class="stat-line" id="rowQuotaLike">
+            <span class="stat-name"><i class="dot dot-mint"></i>Like</span>
+            <span class="stat-val" id="progressDayHint">jam 0/12 · hari 0/100</span>
+          </div>
+          <div class="stat-line" id="rowQuotaComment">
+            <span class="stat-name"><i class="dot dot-teal"></i>Komen</span>
+            <span class="stat-val" id="statCommentQuota">jam 0/6 · hari 0/50</span>
+          </div>
+          <div class="stat-line">
+            <span class="stat-name"><i class="dot dot-bad"></i>Error</span>
+            <span class="stat-val" id="statErrors">0</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Kartu putih Pendapatan hari ini -->
+      <section class="card earn-card">
+        <div class="earn-top">
+          <span class="earn-title">Pendapatan hari ini</span>
+          <span class="earn-val" id="statEarnedTotal">$0.0000</span>
+        </div>
+        <div class="earn-sub" id="statEarnedSub">Sesi ini $0.0000</div>
+      </section>
+
+      <!-- Kartu putih Batas dan filter terlipat -->
+      <section class="card settings-card">
+        <button class="settings-toggle" id="settingsHeader" type="button" aria-expanded="false" aria-controls="settingsBody">
+          <span class="settings-title">Batas dan filter</span>
+          <span class="settings-right">
+            <span class="settings-summary" id="settingsSummary">12/jam, 200/hari</span>
+            <span class="chevron" aria-hidden="true">&#9662;</span>
+          </span>
+        </button>
+
+        <div class="settings-body hidden" id="settingsBody">
+          <div class="lock-notice hidden" id="settingsLockNotice">Hentikan bot untuk mengubah batas</div>
+
+          <div class="setting-item setting-row">
+            <label class="switch-label" for="toggleFollow">Follow IG</label>
+            <label class="switch">
+              <input type="checkbox" id="toggleFollow" checked>
+              <span class="switch-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-head">
+              <label for="sliderMax">Batas per jam</label>
+              <input type="number" class="num-input" id="inputMax" min="1" max="20" value="12">
+            </div>
+            <input type="range" class="slider slider-teal" id="sliderMax" min="1" max="20" value="12">
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-head">
+              <label for="sliderMaxDay">Batas per hari</label>
+              <input type="number" class="num-input" id="inputMaxDay" min="50" max="200" value="100">
+            </div>
+            <input type="range" class="slider slider-mint" id="sliderMaxDay" min="50" max="200" value="100">
+          </div>
+
+          <div class="setting-item setting-row">
+            <label class="switch-label" for="toggleLike">Like</label>
+            <label class="switch">
+              <input type="checkbox" id="toggleLike" checked>
+              <span class="switch-track"></span>
+            </label>
+          </div>
+          <div class="setting-item setting-row">
+            <span class="reward-hint">Jam / Hari</span>
+            <div>
+              <input type="number" class="num-input" id="inputLikeHour" min="1" max="20" value="12">
+              <input type="number" class="num-input" id="inputLikeDay" min="1" max="200" value="100">
+            </div>
+          </div>
+
+          <div class="setting-item setting-row">
+            <label class="switch-label" for="toggleComment">Komen</label>
+            <label class="switch">
+              <input type="checkbox" id="toggleComment" checked>
+              <span class="switch-track"></span>
+            </label>
+          </div>
+          <div class="setting-item setting-row">
+            <span class="reward-hint">Jam / Hari</span>
+            <div>
+              <input type="number" class="num-input" id="inputCommentHour" min="1" max="20" value="6">
+              <input type="number" class="num-input" id="inputCommentDay" min="1" max="200" value="50">
+            </div>
+          </div>
+
+          <div class="setting-item setting-row">
+            <div>
+              <label class="switch-label" for="toggleMinReward">Filter reward minimal</label>
+              <div class="reward-hint">Lewati task di bawah jumlah ini</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggleMinReward">
+              <span class="switch-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-item" id="rewardRow">
+            <div class="reward-input-box" id="rewardInputBox">
+              <span class="reward-prefix">$</span>
+              <input type="number" class="reward-field" id="inputMinReward" min="0" step="0.0001" value="0.0020">
+              <span class="reward-suffix">per task</span>
+            </div>
+          </div>
+
+          <div class="setting-item setting-row">
+            <label class="switch-label" for="toggleMonitor">Kirim data ke Web Monitor</label>
+            <label class="switch">
+              <input type="checkbox" id="toggleMonitor">
+              <span class="switch-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-item setting-row hidden" id="monitorTokenRow">
+            <input type="text" class="num-input num-input-wide" id="monitorTokenField" readonly>
+            <button type="button" class="btn-outline" id="btnCopyToken">Salin</button>
+          </div>
+
+          <div class="save-status" id="saveStatus"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bar bawah menempel (sticky) -->
+    <footer class="bottom-dock">
+      <div class="action-bar">
+        <button class="btn-primary btn-go" id="btnStart" type="button">Mulai bot</button>
+        <button class="btn-primary btn-stop hidden" id="btnStop" type="button">Hentikan bot</button>
+        <button class="btn-outline" id="btnMonitor" type="button">Monitor</button>
+      </div>
+      <div class="footer-meta">
+        <span>by Patih RZ · <span id="appVersionLabel">v1.0.3</span></span>
+        <span class="footer-links">
+          <button type="button" class="btn-check-update" id="btnCheckUpdate">Cek update</button>
+          <a href="https://github.com/patihrz" target="_blank" rel="noopener noreferrer">github.com/patihrz</a>
+        </span>
+      </div>
+    </footer>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+node_modules
+vps/node_modules
+vps/profile
+vps/logs
+vps/status*.json
+vps/storageState*.json
+android/app/build
+android/.gradle
+android/build
+.git

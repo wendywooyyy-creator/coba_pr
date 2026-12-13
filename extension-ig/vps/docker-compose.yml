@@ -1,0 +1,32 @@
+services:
+  bot:
+    build:
+      context: ..
+      dockerfile: vps/Dockerfile
+    container_name: prbot
+    restart: unless-stopped
+    shm_size: "1gb"
+    # semua akun dijalankan oleh multi.mjs (config: vps/accounts.json)
+    command: ["xvfb-run", "-a", "--server-args=-screen 0 1280x900x24", "node", "vps/multi.mjs"]
+    environment:
+      HEARTBEAT_SEC: "60"
+      TZ: Asia/Jakarta
+    volumes:
+      # profil, cookie, log, dan accounts.json ikut disimpan di host
+      - ./:/app/vps
+      # node_modules memakai milik image (versi Playwright harus cocok)
+      - /app/vps/node_modules
+
+  monitor:
+    image: node:20-alpine
+    container_name: prbot-monitor
+    restart: unless-stopped
+    working_dir: /ext
+    volumes:
+      - ..:/ext
+    command: ["node", "monitor-server.mjs"]
+    ports:
+      # hanya localhost VPS; akses lewat SSH tunnel
+      - "127.0.0.1:8788:8787"
+    environment:
+      TZ: Asia/Jakarta

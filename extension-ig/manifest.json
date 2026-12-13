@@ -1,0 +1,66 @@
+{
+  "manifest_version": 3,
+  "name": "PR.Social IG Follow Bot",
+  "short_name": "PR IG Bot",
+  "description": "Bot otomatis Follow Instagram dari tugas PR.Social. Mendukung Chrome & Microsoft Edge.",
+  "version": "1.1.0",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16":  "icons/icon16.png",
+    "32":  "icons/icon32.png",
+    "48":  "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    },
+    "default_title": "PR.Social IG Follow Bot"
+  },
+  "background": {
+    "service_worker": "sw.js",
+    "type": "module"
+  },
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs",
+    "scripting",
+    "notifications",
+    "idle",
+    "webRequest",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://pr.social/*",
+    "https://www.instagram.com/*",
+    "https://instagram.com/*",
+    "https://www.tiktok.com/*",
+    "https://tiktok.com/*",
+    "https://www.youtube.com/*",
+    "https://youtube.com/*",
+    "https://m.youtube.com/*",
+    "https://youtu.be/*",
+    "http://localhost:8787/*",
+    "http://127.0.0.1:8787/*",
+    "https://*.github.io/*",
+    "https://raw.githubusercontent.com/*",
+    "https://*.pages.dev/*",
+    "https://rhythm.patihramadika.workers.dev/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://pr.social/*"],
+      "js": ["cs-prsocial.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.instagram.com/*", "https://instagram.com/*"],
+      "js": ["cs-instagram.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

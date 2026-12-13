@@ -1,0 +1,55 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.patihramadika.prbot'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.patihramadika.prbot"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "2.0.0"
+    }
+
+    // Build rilis hanya ditandatangani kalau keystore disediakan lewat env.
+    // Jangan pakai kunci debug untuk rilis.
+    def releaseStore = System.getenv("PRBOT_KEYSTORE")
+    def releaseStorePass = System.getenv("PRBOT_KEYSTORE_PASSWORD") ?: ""
+    def releaseKeyAlias = System.getenv("PRBOT_KEY_ALIAS") ?: "prbot"
+    def releaseKeyPass = System.getenv("PRBOT_KEY_PASSWORD") ?: releaseStorePass
+
+    signingConfigs {
+        if (releaseStore) {
+            release {
+                storeFile file(releaseStore)
+                storePassword releaseStorePass
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPass
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+            if (releaseStore) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+    }
+}

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rhythm — Web Monitor</title>
+  <link rel="icon" type="image/png" href="icons/new-logo2.png">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="topbar-left">
+        <img src="icons/new-logo2.png" alt="Rhythm" class="brand-logo">
+        <span class="mode-badge hidden" id="modeBadge">Ekstensi</span>
+      </div>
+      <a href="/accounts.html" class="topbar-link">Semua akun</a>
+      <a href="https://pr.social/tasks" target="_blank" rel="noopener noreferrer" class="topbar-link">Buka PR.Social Tasks</a>
+    </header>
+
+    <div class="layout">
+      <!-- Panel Kiri 320px -->
+      <aside class="left-panel">
+        <div class="gauge-wrap" id="gaugeWrap" role="img" aria-label="0 follow sesi ini, 0 dari 12 jam ini, 0 dari 200 hari ini">
+          <svg class="gauge-svg" viewBox="0 0 200 200" aria-hidden="true">
+            <circle class="gauge-halo" cx="100" cy="100" r="58"></circle>
+            <circle class="gauge-track" cx="100" cy="100" r="90"></circle>
+            <circle class="gauge-track" cx="100" cy="100" r="72"></circle>
+            <circle class="gauge-arc gauge-arc-day" id="gaugeOuterArc" cx="100" cy="100" r="90" pathLength="100" stroke-dasharray="0 100"></circle>
+            <circle class="gauge-arc gauge-arc-hour" id="gaugeInnerArc" cx="100" cy="100" r="72" pathLength="100" stroke-dasharray="0 100"></circle>
+          </svg>
+          <div class="gauge-center">
+            <span class="gauge-value" id="kpiSession">0</span>
+          </div>
+        </div>
+        <div class="gauge-caption">Task sesi ini</div>
+
+        <div class="stats-list">
+          <div class="stat-row" id="dashRowFollow">
+            <span class="stat-name"><i class="dot dot-teal"></i>Follow</span>
+            <span class="stat-val" id="kpiHour">jam 0/12 · hari 0/100</span>
+          </div>
+          <div class="stat-row" id="dashRowLike">
+            <span class="stat-name"><i class="dot dot-mint"></i>Like</span>
+            <span class="stat-val" id="kpiDay">jam 0/12 · hari 0/100</span>
+          </div>
+          <div class="stat-row" id="dashRowComment">
+            <span class="stat-name"><i class="dot dot-teal"></i>Komen</span>
+            <span class="stat-val" id="kpiCommentQuota">jam 0/6 · hari 0/50</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-name"><i class="dot dot-bad"></i>Error</span>
+            <span class="stat-val" id="kpiErrors">0</span>
+          </div>
+        </div>
+
+        <div class="earn-box">
+          <div class="earn-top">
+            <span class="earn-title">Total pendapatan</span>
+            <span class="earn-val" id="kpiEarnedTotal">$0.0000</span>
+          </div>
+          <div class="earn-sub" id="kpiEarnedSub">Sesi ini $0.0000, hari ini $0.0000</div>
+          <span class="hidden" id="kpiEarnSession"></span>
+          <span class="hidden" id="kpiEarnToday"></span>
+          <span class="hidden" id="kpiEarnTotal"></span>
+        </div>
+
+        <div class="control-box">
+          <button class="btn-primary btn-go" id="btnStart" type="button">Mulai bot</button>
+          <button class="btn-primary btn-stop hidden" id="btnStop" type="button">Hentikan bot</button>
+        </div>
+
+        <!-- Batas dan filter terlipat -->
+        <div class="settings-card" id="settingsCard">
+          <button class="settings-toggle" id="settingsHeader" type="button" aria-expanded="false" aria-controls="settingsForm">
+            <span class="settings-title">Batas dan filter</span>
+            <span class="settings-right">
+              <span class="settings-summary" id="settingsSummary">12/jam, 200/hari</span>
+              <span class="chevron" aria-hidden="true">&#9662;</span>
+            </span>
+          </button>
+
+          <form class="settings-form hidden" id="settingsForm">
+            <div class="lock-notice hidden" id="settingsLockNotice">Hentikan bot untuk mengubah batas</div>
+
+            <div class="setting-item setting-row">
+              <label class="switch-label" for="cfgFollowOn">Follow IG</label>
+              <label class="switch">
+                <input type="checkbox" id="cfgFollowOn" checked>
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-head">
+                <label for="cfgHour">Batas per jam</label>
+                <input type="number" class="num-input" id="cfgHourNum" min="1" max="20" value="12">
+              </div>
+              <input type="range" class="slider slider-teal" id="cfgHour" min="1" max="20" value="12">
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-head">
+                <label for="cfgDay">Batas per hari</label>
+                <input type="number" class="num-input" id="cfgDayNum" min="50" max="200" value="100">
+              </div>
+              <input type="range" class="slider slider-mint" id="cfgDay" min="50" max="200" value="100">
+            </div>
+
+            <div class="setting-item setting-row">
+              <label class="switch-label" for="cfgLikeOn">Like</label>
+              <label class="switch">
+                <input type="checkbox" id="cfgLikeOn" checked>
+                <span class="switch-track"></span>
+              </label>
+            </div>
+            <div class="setting-item setting-row">
+              <span class="reward-hint">Jam / Hari</span>
+              <div>
+                <input type="number" class="num-input" id="cfgLikeHour" min="1" max="20" value="12">
+                <input type="number" class="num-input" id="cfgLikeDay" min="1" max="200" value="100">
+              </div>
+            </div>
+
+            <div class="setting-item setting-row">
+              <label class="switch-label" for="cfgCommentOn">Komen</label>
+              <label class="switch">
+                <input type="checkbox" id="cfgCommentOn" checked>
+                <span class="switch-track"></span>
+              </label>
+            </div>
+            <div class="setting-item setting-row">
+              <span class="reward-hint">Jam / Hari</span>
+              <div>
+                <input type="number" class="num-input" id="cfgCommentHour" min="1" max="20" value="6">
+                <input type="number" class="num-input" id="cfgCommentDay" min="1" max="200" value="50">
+              </div>
+            </div>
+
+            <div class="setting-item setting-row">
+              <div>
+                <label class="switch-label" for="cfgMinRewardOn">Filter reward minimal</label>
+                <div class="reward-hint">Lewati task di bawah jumlah ini</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="cfgMinRewardOn">
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <div class="setting-item" id="cfgRewardBox">
+              <div class="reward-input-box" id="cfgRewardInputBox">
+                <span class="reward-prefix">$</span>
+                <input type="number" class="reward-field" id="cfgMinRewardVal" min="0" step="0.0001" value="0.0020">
+                <span class="reward-suffix">per task</span>
+              </div>
+            </div>
+
+            <div class="setting-item setting-row">
+              <label class="switch-label" for="cfgMonitorOn">Kirim data ke Web Monitor</label>
+              <label class="switch">
+                <input type="checkbox" id="cfgMonitorOn">
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <div class="setting-item setting-row hidden" id="cfgMonitorTokenRow">
+              <input type="text" class="num-input num-input-wide" id="cfgMonitorTokenField" readonly>
+              <button type="button" class="btn-pill-sm" id="cfgBtnCopyToken">Salin</button>
+            </div>
+
+            <div class="sync-note" id="syncNote"></div>
+          </form>
+        </div>
+
+        <!-- 4 perlindungan aktif -->
+        <details class="protections-details">
+          <summary class="protections-summary">
+            <span>4 perlindungan aktif</span>
+            <span class="chevron" aria-hidden="true">&#9662;</span>
+          </summary>
+          <ul class="protections-list">
+            <li>Jeda acak 10–18 detik antar aksi</li>
+            <li>Batas aman per jam dan per hari</li>
+            <li>Deteksi otomatis peringatan limit Instagram</li>
+            <li>Recheck otomatis saat jeda 1 jam</li>
+          </ul>
+        </details>
+      </aside>
+
+      <!-- Area Kanan -->
+      <main class="right-area">
+        <!-- Banner notifikasi update versi baru -->
+        <section class="update-banner hidden" id="updateBanner" aria-live="polite">
+          <div class="update-banner-head">
+            <div class="update-banner-title-wrap">
+              <span class="update-badge" id="updateBadgeText">Update tersedia</span>
+              <span class="update-cur-ver" id="updateCurrentVer"></span>
+            </div>
+            <button type="button" class="update-close" id="btnDismissUpdate" title="Tutup pengingat versi ini" aria-label="Tutup pengingat update">&times;</button>
+          </div>
+          <ul class="update-changelog hidden" id="updateChangelog"></ul>
+          <div class="update-banner-foot">
+            <div class="update-actions">
+              <a class="update-btn-download" id="btnDownloadUpdate" href="#" target="_blank" rel="noopener noreferrer">Unduh update (.zip)</a>
+              <a class="update-link-notes hidden" id="linkReleaseNotes" href="#" target="_blank" rel="noopener noreferrer">Lihat Changelog</a>
+            </div>
+            <span class="update-hint">Ekstrak menimpa folder lama lalu klik Reload (↻) di ekstensi agar setting tetap aman.</span>
+          </div>
+        </section>
+
+        <section class="hero-row">
+          <div class="hero-main">
+            <h1 class="hero-title" id="heroStatus">Bot istirahat</h1>
+            <p class="hero-sub">
+              <span id="phaseText">Siap dijalankan.</span>
+              <span class="hero-runtime" id="kpiRuntime"></span>
+            </p>
+            <div class="recheck-line hidden" id="recheckBanner">
+              <span class="recheck-dot" id="recheckDot"></span>
+              <span id="recheckTitle">Recheck My Tasks</span>:
+              <span id="recheckDesc">Memeriksa...</span>
+              <span class="hidden" id="recheckCount"></span>
+            </div>
+            <div class="alert-line hidden" id="alertBanner">
+              <strong id="alertTitle">Perhatian:</strong>
+              <span id="alertText"></span>
+            </div>
+          </div>
+
+          <div class="cooldown-card hidden" id="cooldownBanner">
+            <div class="cooldown-clock" id="cooldownClock">00:00:00</div>
+            <div class="cooldown-meta">
+              <span id="cooldownTitle">sampai bot lanjut</span>
+              <span class="hidden" id="cooldownDesc"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Garis Progres 6 Fase -->
+        <section class="pipeline" id="pipeline" aria-label="Progres fase bot">
+          <div class="step" data-step="clicking_start"><span class="step-dot"></span><span class="step-label">Ambil task IG</span></div>
+          <div class="step" data-step="waiting_link"><span class="step-dot"></span><span class="step-label">Cek link dan bukti</span></div>
+          <div class="step" data-step="opening_instagram"><span class="step-dot"></span><span class="step-label">Buka IG</span></div>
+          <div class="step" data-step="waiting_follow"><span class="step-dot"></span><span class="step-label">Eksekusi aksi</span></div>
+          <div class="step" data-step="returning_prsocial"><span class="step-dot"></span><span class="step-label">Kembali</span></div>
+          <div class="step" data-step="clicking_check"><span class="step-dot"></span><span class="step-label">Cek hasil</span></div>
+        </section>
+
+        <!-- Kartu Log Putih -->
+        <section class="log-card">
+          <div class="log-head">
+            <div class="log-tabs" role="tablist">
+              <button class="log-tab active" id="tabLogAll" type="button" role="tab" aria-selected="true">Semua</button>
+              <button class="log-tab" id="tabLogWarn" type="button" role="tab" aria-selected="false">Perlu perhatian <span id="warnCountBadge">0</span></button>
+            </div>
+            <div class="log-actions">
+              <button class="btn-pill-sm" id="btnCopyLogs" type="button">Salin</button>
+              <button class="btn-text-sm" id="btnClearLogs" type="button">Bersihkan</button>
+            </div>
+          </div>
+          <div class="log-box" id="logTerminal">
+            <div class="log-empty">Belum ada log aktivitas.</div>
+          </div>
+        </section>
+
+        <!-- Log Developer terlipat secara default -->
+        <details class="devlog-card" id="devLogDetails">
+          <summary class="devlog-summary">
+            <span class="devlog-title">Log developer</span>
+            <span class="devlog-right">
+              <span class="devlog-status" id="devLogStatus">Kosong</span>
+              <span class="chevron" aria-hidden="true">&#9662;</span>
+            </span>
+          </summary>
+          <div class="devlog-body">
+            <div class="devlog-toolbar">
+              <select class="devlog-date-select" id="devLogDateSelect" title="Pilih tanggal log"></select>
+              <div class="log-actions">
+                <button class="btn-pill-sm" id="btnCopyDevLogs" type="button">Salin</button>
+                <button class="btn-text-sm" id="btnClearDevLogs" type="button">Bersihkan</button>
+              </div>
+            </div>
+            <div class="log-box" id="devLogTerminal">
+              <div class="log-empty">Belum ada log developer tersimpan.</div>
+            </div>
+          </div>
+        </details>
+      </main>
+    </div>
+
+    <footer class="footer">
+      <span>by Patih RZ · <span id="dashVersionLabel">v1.0.3</span></span>
+      <span class="footer-links">
+        <button type="button" class="btn-check-update" id="btnCheckUpdate">Cek update</button>
+        <a href="https://github.com/patihrz" target="_blank" rel="noopener noreferrer">github.com/patihrz</a>
+      </span>
+    </footer>
+  </div>
+  <script src="dashboard.js"></script>
+</body>
+</html>

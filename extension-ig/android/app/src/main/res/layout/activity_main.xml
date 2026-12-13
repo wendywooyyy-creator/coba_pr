@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#0F172A">
+
+    <!-- Baris 1: status + tombol bot -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="#0B1220"
+        android:paddingStart="10dp"
+        android:paddingEnd="6dp">
+
+        <TextView
+            android:id="@+id/statusText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textSize="11sp"
+            android:textColor="#94A3B8"
+            android:text="Siap" />
+
+        <Button
+            android:id="@+id/btnStart"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:minWidth="44dp"
+            android:textSize="11sp"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#0F766E"
+            android:text="Mulai" />
+
+        <Button
+            android:id="@+id/btnStop"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:minWidth="44dp"
+            android:layout_marginStart="4dp"
+            android:textSize="11sp"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#B91C1C"
+            android:text="Stop" />
+    </LinearLayout>
+
+    <!-- Baris 2: tab dinamis, mengikuti situs yang sedang dipakai task -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="#0B1220">
+
+        <HorizontalScrollView
+            android:id="@+id/tabScroll"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:scrollbars="none"
+            android:fillViewport="false">
+
+            <LinearLayout
+                android:id="@+id/tabRow"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingStart="8dp"
+                android:paddingEnd="4dp" />
+        </HorizontalScrollView>
+
+        <!-- Tombol + selalu terlihat di kanan, seperti Chrome -->
+        <TextView
+            android:id="@+id/btnNewTab"
+            android:layout_width="36dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="6dp"
+            android:background="#1E293B"
+            android:gravity="center"
+            android:text="+"
+            android:textColor="#E2E8F0"
+            android:textSize="18sp" />
+    </LinearLayout>
+
+    <!-- Baris 3: bilah alamat seperti browser -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="#111C2E"
+        android:paddingStart="4dp"
+        android:paddingEnd="6dp">
+
+        <Button
+            android:id="@+id/btnBack"
+            android:layout_width="36dp"
+            android:layout_height="32dp"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:textSize="14sp"
+            android:backgroundTint="#1E293B"
+            android:textColor="#E2E8F0"
+            android:text="←" />
+
+        <Button
+            android:id="@+id/btnForward"
+            android:layout_width="36dp"
+            android:layout_height="32dp"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:layout_marginStart="2dp"
+            android:textSize="14sp"
+            android:backgroundTint="#1E293B"
+            android:textColor="#E2E8F0"
+            android:text="→" />
+
+        <Button
+            android:id="@+id/btnReload"
+            android:layout_width="36dp"
+            android:layout_height="32dp"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:layout_marginStart="2dp"
+            android:textSize="14sp"
+            android:backgroundTint="#1E293B"
+            android:textColor="#E2E8F0"
+            android:text="⟳" />
+
+        <!-- Bilah alamat seperti Chrome: bisa diketuk, diketik, lalu Enter -->
+        <EditText
+            android:id="@+id/addrText"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:background="#1E293B"
+            android:gravity="center_vertical"
+            android:hint="Cari atau ketik alamat"
+            android:textColorHint="#64748B"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="0dp"
+            android:paddingBottom="0dp"
+            android:singleLine="true"
+            android:inputType="textUri"
+            android:imeOptions="actionGo"
+            android:textSize="11sp"
+            android:textColor="#CBD5E1"
+            android:selectAllOnFocus="true"
+            android:text="" />
+
+        <!-- Daftar situs yang sesinya tersimpan (riwayat, akun) -->
+        <Button
+            android:id="@+id/btnSesi"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:minWidth="0dp"
+            android:layout_marginStart="4dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:textSize="10sp"
+            android:backgroundTint="#1E293B"
+            android:textColor="#E2E8F0"
+            android:text="Sesi" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/webHolder"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- Tab bebas untuk link lain yang dibuka pengguna -->
+        <WebView
+            android:id="@+id/userWeb"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <WebView
+            android:id="@+id/igWeb"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <WebView
+            android:id="@+id/prWeb"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <!-- Kartu bantuan saat halaman diblokir Cloudflare atau gagal dimuat -->
+        <LinearLayout
+            android:id="@+id/loadCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:orientation="vertical"
+            android:background="#F1F5F9"
+            android:padding="12dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/loadCardText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:textColor="#0F172A"
+                android:text="Halaman tidak bisa dibuka." />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="8dp">
+
+                <Button
+                    android:id="@+id/btnCardRetry"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:textSize="12sp"
+                    android:textColor="#FFFFFF"
+                    android:backgroundTint="#0F766E"
+                    android:text="Ulangi" />
+
+                <Button
+                    android:id="@+id/btnCardBrowser"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="8dp"
+                    android:textSize="12sp"
+                    android:textColor="#FFFFFF"
+                    android:backgroundTint="#1D4ED8"
+                    android:text="Buka di browser" />
+
+                <Button
+                    android:id="@+id/btnCardClose"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="8dp"
+                    android:textSize="12sp"
+                    android:backgroundTint="#CBD5E1"
+                    android:textColor="#0F172A"
+                    android:text="Tutup" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+</LinearLayout>

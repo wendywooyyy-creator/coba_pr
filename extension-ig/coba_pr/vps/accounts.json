@@ -1,0 +1,4 @@
+[
+  { "name": "akun1", "proxy": "", "slotMinutes": 25, "gapMinutes": 20, "maxPerHour": 6, "maxPerDay": 40 },
+  { "name": "akun2", "proxy": "", "slotMinutes": 25, "gapMinutes": 20, "maxPerHour": 6, "maxPerDay": 40 }
+]
